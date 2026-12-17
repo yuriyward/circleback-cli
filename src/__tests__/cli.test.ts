@@ -247,6 +247,29 @@ describe("files", () => {
       await rm(dir, { force: true, recursive: true });
     }
   });
+  test("a held-recording receipt from the proxy is returned and nothing is written", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "cb-rec-"));
+    try {
+      const sha256 = "a".repeat(64);
+      const proxy = fake({
+        status: (s) =>
+          s.url.includes("storage")
+            ? new Response(JSON.stringify({ bytes: 1_610_612_736, file: "f1.mp4", name: "circleback-m1.mp4", sha256, type: "video/mp4" }), {
+                headers: { "content-type": "application/vnd.circleback-cli.held+json" },
+              })
+            : undefined,
+      });
+      const r = await proxy.cli(["recordings", "download", "--id", "m1", "--out", dir, "--json"]);
+      expect(json(r)).toMatchObject({ bytes: 1_610_612_736, complete: true, file: "f1.mp4", held: true, name: "circleback-m1.mp4", path: null, sha256 });
+      expect(await readdir(dir)).toEqual([]);
+      const bad = fake({
+        status: (s) => (s.url.includes("storage") ? new Response("{}", { headers: { "content-type": "application/vnd.circleback-cli.held+json" } }) : undefined),
+      });
+      expect(JSON.parse((await bad.cli(["recordings", "download", "--id", "m1", "--out", dir, "--json"])).stderr).error.code).toBe("protocol");
+    } finally {
+      await rm(dir, { force: true, recursive: true });
+    }
+  });
   test("an oversized or slow recording fails retryably and leaves no file", async () => {
     const dir = await mkdtemp(join(tmpdir(), "cb-rec-"));
     try {
@@ -268,6 +291,10 @@ describe("files", () => {
       });
       const t = await slow.cli(["recordings", "download", "--id", "m1", "--out", dir, "--json"], { deadlineMs: 200 });
       expect(JSON.parse(t.stderr).error.code).toBe("recording_timeout");
+      const env = await slow.cli(["recordings", "download", "--id", "m1", "--out", dir, "--json"], { deadlineMs: 60_000, env: { CIRCLEBACK_API_KEY: "k", CIRCLEBACK_RECORDING_TIMEOUT: "1" } });
+      expect(JSON.parse(env.stderr).error).toMatchObject({ code: "recording_timeout", message: "The recording did not finish within 1 s" });
+      const wrong = await slow.cli(["recordings", "download", "--id", "m1", "--json"], { env: { CIRCLEBACK_API_KEY: "k", CIRCLEBACK_RECORDING_TIMEOUT: "0" } });
+      expect(JSON.parse(wrong.stderr).error.code).toBe("usage");
       expect(await readdir(dir)).toEqual([]);
     } finally {
       await rm(dir, { force: true, recursive: true });

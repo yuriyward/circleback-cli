@@ -24,6 +24,18 @@ const defaults: Deps = {
   fetch: (url, init) => fetch(url, init),
   sleep: (ms) => Bun.sleep(ms),
 };
+/** CIRCLEBACK_RECORDING_TIMEOUT (whole seconds, 1..86400) replaces the default recording deadline. */
+function recordingDeadline(deps: Deps) {
+  const raw = deps.env.CIRCLEBACK_RECORDING_TIMEOUT;
+  if (raw === undefined) {
+    return deps.deadlineMs;
+  }
+  const seconds = /^[1-9][0-9]{0,4}$/.test(raw) ? Number(raw) : 0;
+  if (!seconds || seconds > 86_400) {
+    throw usage("CIRCLEBACK_RECORDING_TIMEOUT must be whole seconds from 1 to 86400");
+  }
+  return seconds * 1000;
+}
 async function dispatch(argv: string[], deps: Deps): Promise<Output> {
   const parsed = parseArgs(argv);
   const key = parsed.words.join(" ");
@@ -35,7 +47,7 @@ async function dispatch(argv: string[], deps: Deps): Promise<Output> {
     "meetings export": (api) => meetingsExport(api, zone(), parsed),
     "meetings list": (api) => meetingsList(api, zone(), parsed),
     "meetings read": (api) => meetingsRead(api, zone(), parsed),
-    "recordings download": (api) => recordingsDownload(api, deps, parsed),
+    "recordings download": (api) => recordingsDownload(api, { ...deps, deadlineMs: recordingDeadline(deps) }, parsed),
     "transcripts read": (api) => transcriptsRead(api, parsed),
   };
   const command = commands[key];

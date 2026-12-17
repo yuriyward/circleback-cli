@@ -209,6 +209,17 @@ const TYPES: Record<string, string> = {
 function extension(type: string, url: string) {
   return TYPES[type] ?? /\.([a-z0-9]{2,5})$/i.exec(new URL(url).pathname)?.[1]?.toLowerCase() ?? "bin";
 }
+/** A proxy that keeps the bytes on its own disk answers with this type and a receipt instead of the body. */
+const HELD = "application/vnd.circleback-cli.held+json";
+function held(id: string, raw: unknown): Output {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  const label = (v: unknown) => typeof v === "string" && /^[A-Za-z0-9][A-Za-z0-9_.-]{0,199}$/.test(v);
+  if (!(Number.isSafeInteger(r.bytes) && label(r.file) && label(r.name) && typeof r.sha256 === "string" && /^[0-9a-f]{64}$/.test(r.sha256))) {
+    throw new CliError("protocol", "Invalid held-recording receipt from the proxy", { recovery: "run the same command again" });
+  }
+  const receipt = { bytes: r.bytes, complete: true, file: r.file, held: true, id, name: r.name, path: null, sha256: r.sha256, type: typeof r.type === "string" ? r.type : null };
+  return { json: receipt, text: `${JSON.stringify(receipt)}\n` };
+}
 /**
  * Streams the meeting's recording to `circleback-<id>.<ext>`. The signed URL is a bearer link and is
  * never printed; no Authorization goes to the storage host. Full disk or the deadline fail retryably.
@@ -227,6 +238,9 @@ export async function recordingsDownload(api: Circleback, deps: { fetch: Fetch; 
       throw failure(response.status, await response.json().catch(() => null));
     }
     const type = (response.headers.get("content-type") ?? "").split(";")[0]?.trim().toLowerCase() ?? "";
+    if (type === HELD) {
+      return held(id, await response.json().catch(() => null));
+    }
     const { bytes, path } = await install(parsed.flags.get("out") ?? ".", `circleback-${id}.${extension(type, url)}`, async (h) => {
       let size = 0;
       for await (const chunk of response.body as ReadableStream<Uint8Array>) {
