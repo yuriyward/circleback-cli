@@ -30,15 +30,19 @@ export interface ApiOptions {
 }
 const RETRIES = 4;
 /** Codes a credential-holding proxy may answer with (`{"error":{"code"}}`); they pass through unchanged. */
-const GATE = ["refused", "recording_too_large"];
+const GATE: Record<string, string> = {
+  recording_timeout: "The recording did not finish within the proxy's deadline",
+  recording_too_large: "The recording is larger than the proxy can return",
+  refused: "The proxy refused this request (outside its policy)",
+};
 
 export function failure(status: number, body: unknown): CliError {
   const b = body as { error?: unknown; code?: unknown } | null;
   const gate = typeof b?.error === "object" && b.error ? (b.error as { code?: unknown }).code : undefined;
   const upstream = typeof b?.code === "string" ? b.code : `http_${status}`;
-  if (typeof gate === "string" && GATE.includes(gate)) {
-    const message = gate === "refused" ? "The proxy refused this request (outside its policy)" : "The recording is larger than the proxy can return";
-    return new CliError(gate, message, { details: { status } });
+  const gated = typeof gate === "string" && Object.hasOwn(GATE, gate) ? GATE[gate] : undefined;
+  if (typeof gate === "string" && gated !== undefined) {
+    return new CliError(gate, gated, { details: { status } });
   }
   const code = status === 401 || status === 403 ? "unauthorized" : status === 404 ? "not_found" : status === 429 ? "throttled" : "api_error";
   const recovery =

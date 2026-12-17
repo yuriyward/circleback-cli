@@ -16,7 +16,7 @@ Standalone Bun + TypeScript CLI over the Circleback REST API. Zero runtime depen
 - Run `bun run check` (typecheck + tests) after every change.
 - Keep it publishable: no owner-specific defaults (the time zone comes from `--timezone`, `TZ` or the system), synthetic identities only in source, tests and examples, and nothing a user needs from any particular deployment.
 - The only endpoints are `GET /api/meetings`, `/api/meeting/<id>` and `/api/meeting/<id>/transcript`, plus the `recordingUrl` a meeting returns, fetched without credentials and without following redirects. A credential-holding proxy in front of it may allow exactly these; a new endpoint is a contract change for such deployments.
-- Proxy refusals arrive as `{"error":{"code":"refused"|"recording_too_large"}}` and pass through as those codes.
+- Proxy refusals arrive as `{"error":{"code":"refused"|"recording_too_large"|"recording_timeout"}}` and pass through as those codes.
 - A proxy may keep a recording on its own disk: it answers the recording GET with `application/vnd.circleback-cli.held+json` and `{bytes, file, name, sha256, type}`; the CLI writes nothing and returns that receipt with `held: true`. `CIRCLEBACK_RECORDING_TIMEOUT` (seconds) replaces the 90 s recording deadline.
 - Output files are named by meeting id (`circleback-<id>.md`, `circleback-<id>.<ext>`) and written beside the final name, then renamed.
 

@@ -278,6 +278,11 @@ describe("files", () => {
       });
       const r = await big.cli(["recordings", "download", "--id", "m1", "--out", dir, "--json"]);
       expect([r.exitCode, JSON.parse(r.stderr).error.code]).toEqual([5, "recording_too_large"]);
+      const late = fake({
+        status: (s) => (s.url.includes("storage") ? Response.json({ error: { code: "recording_timeout" } }, { status: 504 }) : undefined),
+      });
+      const l = await late.cli(["recordings", "download", "--id", "m1", "--out", dir, "--json"]);
+      expect([l.exitCode, JSON.parse(l.stderr).error.code]).toEqual([5, "recording_timeout"]);
       const slow = fake({
         status: (s) =>
           s.url.includes("storage")
