@@ -41,5 +41,5 @@ Read only. Every request is a GET to one of three endpoints, `/api/meetings`, `/
 
 ## Evidence
 
-- measured: `src/__tests__/cli.test.ts` "429 waits Retry-After and retries; only GETs with the key are ever sent" and "recordings download streams the signed URL with no Authorization and never prints it".
+- measured: `src/__tests__/list.test.ts` "429 waits Retry-After and retries; only GETs with the key are ever sent" and `src/__tests__/recordings.test.ts` "recordings download streams the signed URL with no Authorization and never prints it".
 - reported: owner-approved design, 2026-11-10: read-only sync of meetings, transcripts and recordings.

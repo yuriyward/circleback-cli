@@ -13,7 +13,7 @@ Standalone Bun + TypeScript CLI over the Circleback REST API. Zero runtime depen
 
 ## Maintaining it
 
-- Run `bun run check` (typecheck + tests) after every change.
+- Run `bun run check` (lint, format check, typecheck, tests and duplication check) after every change.
 - Keep it publishable: no owner-specific defaults (the time zone comes from `--timezone`, `TZ` or the system), synthetic identities only in source, tests and examples, and nothing a user needs from any particular deployment.
 - The only endpoints are `GET /api/meetings`, `/api/meeting/<id>` and `/api/meeting/<id>/transcript`, plus the `recordingUrl` a meeting returns, fetched without credentials and without following redirects. A credential-holding proxy in front of it may allow exactly these; a new endpoint is a contract change for such deployments.
 - Proxy refusals arrive as `{"error":{"code":"refused"|"recording_too_large"|"recording_timeout"}}` and pass through as those codes.
@@ -26,6 +26,7 @@ Standalone Bun + TypeScript CLI over the Circleback REST API. Zero runtime depen
 | --- | --- |
 | `src/main.ts` | Entry: `run(argv, deps)`; output and error shape |
 | `src/api.ts` | GET-only client, 429 retry, `Link` paging |
-| `src/commands.ts` | Commands and file writing |
+| `src/commands.ts` | Meeting and transcript reads, Markdown export |
+| `src/list.ts`, `src/recordings.ts`, `src/files.ts` | Listing and cursors, recording downloads and receipts, local file writes |
 | `src/format.ts` | Dates in a time zone, durations, the export Markdown |
 | `src/args.ts`, `errors.ts`, `help.ts` | Argument parsing and the time zone, error codes and exit codes, help |

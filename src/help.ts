@@ -1,3 +1,5 @@
+import { lookup } from "./lookup.ts";
+
 export const HELP = `circleback-cli — read-only Circleback meetings, transcripts and recordings, for agents. It has no command that writes to Circleback.
 Usage: circleback-cli <command> [options] [--json]
 
@@ -12,7 +14,7 @@ not_ready (exit 5): the transcript is not there yet; nothing was written; run th
 Errors: one line with a code and the next command; exit 2 = usage, 4 = key rejected, 5 = retry later.
 \`circleback-cli <command> --help\` for details.
 `;
-const DETAILS: Record<string, string> = {
+const DETAILS = {
   "meetings export":
     "Writes the meeting as Markdown (name, Date, Duration, People, Circleback id, Notes, Action items, Transcript) to <dir>/circleback-<id>.md, replacing it whole. A meeting without a transcript yet exports nothing and fails not_ready.",
   "meetings list":
@@ -24,9 +26,9 @@ const DETAILS: Record<string, string> = {
   "transcripts read":
     "[m:ss] **Speaker**: text lines (h:mm:ss past an hour). not_ready while the transcript is empty.",
 };
-export function help(command: string): string {
-  const detail = DETAILS[command];
-  return detail
-    ? `${HELP.split("\n").find((l) => l.trim().startsWith(command)) ?? command}\n${detail}\n`
-    : HELP;
-}
+export const help = (command: string): string => {
+  const detail = lookup(DETAILS, command);
+  return detail === undefined || detail === ""
+    ? HELP
+    : `${HELP.split("\n").find((l) => l.trim().startsWith(command)) ?? command}\n${detail}\n`;
+};

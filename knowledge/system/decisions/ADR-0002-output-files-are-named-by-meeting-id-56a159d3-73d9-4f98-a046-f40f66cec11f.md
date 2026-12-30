@@ -41,4 +41,4 @@ By meeting id: `circleback-<id>.md` for the Markdown export and `circleback-<id>
 
 ## Evidence
 
-- measured: `src/__tests__/cli.test.ts` "meetings export writes circleback-<id>.md in the manual-export shape", "an empty transcript is not_ready (exit 5) and writes nothing" and "an oversized or slow recording fails retryably and leaves no file".
+- measured: `src/__tests__/export.test.ts` "meetings export writes circleback-<id>.md in the manual-export shape", "an empty transcript is not_ready (exit 5) and writes nothing" and `src/__tests__/recordings.test.ts` "an oversized or slow recording fails retryably and leaves no file".

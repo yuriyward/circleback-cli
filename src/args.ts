@@ -6,41 +6,48 @@ export interface Parsed {
   flags: Map<string, string>;
   bools: Set<string>;
 }
-export function parseArgs(argv: string[]): Parsed {
+const optionValue = (
+  argv: string[],
+  index: number,
+  name: string,
+  flags: Map<string, string>
+) => {
+  const value = argv[index];
+  if (value === undefined || value.startsWith("--")) {
+    throw usage(`--${name} needs a value`);
+  }
+  if (flags.has(name)) {
+    throw usage(`--${name} given twice`);
+  }
+  return value;
+};
+
+export const parseArgs = (argv: string[]): Parsed => {
   const words: string[] = [];
   const flags = new Map<string, string>();
   const bools = new Set<string>();
-  for (let i = 0; i < argv.length; i += 1) {
-    const arg = argv[i] as string;
+  const args = argv.entries();
+  for (const [i, arg] of args) {
     if (arg === "-h") {
       bools.add("help");
-      continue;
-    }
-    if (!arg.startsWith("--")) {
+    } else if (arg.startsWith("--")) {
+      const name = arg.slice(2);
+      if (BOOLEAN.has(name)) {
+        bools.add(name);
+      } else {
+        flags.set(name, optionValue(argv, i + 1, name, flags));
+        args.next();
+      }
+    } else {
       if (flags.size || bools.size > (bools.has("json") ? 1 : 0)) {
         throw usage(`Unexpected argument ${JSON.stringify(arg)}`);
       }
       words.push(arg);
-      continue;
     }
-    const name = arg.slice(2);
-    if (BOOLEAN.has(name)) {
-      bools.add(name);
-      continue;
-    }
-    const value = argv[i + 1];
-    if (value === undefined || value.startsWith("--")) {
-      throw usage(`--${name} needs a value`);
-    }
-    i += 1;
-    if (flags.has(name)) {
-      throw usage(`--${name} given twice`);
-    }
-    flags.set(name, value);
   }
   return { bools, flags, words };
-}
-export function allowOnly(parsed: Parsed, names: string[]) {
+};
+export const allowOnly = (parsed: Parsed, names: string[]) => {
   for (const name of [...parsed.flags.keys(), ...parsed.bools]) {
     if (!["json", "help", "timezone", ...names].includes(name)) {
       throw usage(
@@ -49,55 +56,56 @@ export function allowOnly(parsed: Parsed, names: string[]) {
       );
     }
   }
-}
+};
 /** A Circleback meeting id: letters, digits, - and _ (e.g. WRweb12iCBimU6Vo8cD7z). */
-export function meetingId(parsed: Parsed) {
+export const meetingId = (parsed: Parsed) => {
   const value = parsed.flags.get("id");
   if (value === undefined) {
     throw usage("--id is required", "circleback-cli meetings list");
   }
-  if (!/^[A-Za-z0-9_-]{1,128}$/.test(value)) {
+  if (!/^[A-Za-z0-9_-]{1,128}$/u.test(value)) {
     throw usage(
       "--id must be a meeting id from `meetings list` (letters, digits, -, _)",
       "circleback-cli meetings list"
     );
   }
   return value;
-}
-export function limit(parsed: Parsed, fallback: number) {
+};
+export const limit = (parsed: Parsed, fallback: number) => {
   const raw = parsed.flags.get("limit") ?? String(fallback);
   const n = Number(raw);
   if (!Number.isInteger(n) || n < 1 || n > 100) {
     throw usage("--limit must be an integer from 1 to 100");
   }
   return n;
-}
+};
 /** `--since YYYY-MM-DD`, a real calendar date. */
-export function since(parsed: Parsed) {
+export const since = (parsed: Parsed) => {
   const raw = parsed.flags.get("since");
   if (raw === undefined) {
-    return;
+    // oxlint-disable-next-line unicorn/no-useless-undefined -- An omitted cutoff stays undefined.
+    return undefined;
   }
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
-  const [y, m, d] = (match ?? []).slice(1).map(Number) as [
-    number,
-    number,
-    number,
-  ];
+  const groups = /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})$/u.exec(
+    raw
+  )?.groups;
+  const y = Number(groups?.year);
+  const m = Number(groups?.month);
+  const d = Number(groups?.day);
   const date = new Date(Date.UTC(y, m - 1, d));
-  if (!match || date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) {
+  if (date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) {
     throw usage("--since must be a date YYYY-MM-DD");
   }
   return { d, m, y };
-}
+};
 /** `--timezone`, else `TZ`, else the system zone: an IANA name every date is shown in. */
-export function timezone(
+export const timezone = (
   parsed: Parsed,
   env: Record<string, string | undefined>
-) {
+) => {
   const zone =
     parsed.flags.get("timezone") ??
-    env.TZ?.replace(/^:/, "") ??
+    env.TZ?.replace(/^:/u, "") ??
     Intl.DateTimeFormat().resolvedOptions().timeZone;
   try {
     return new Intl.DateTimeFormat("en-US", {
@@ -108,4 +116,4 @@ export function timezone(
       `--timezone (or TZ) must be an IANA time zone such as America/New_York, not ${JSON.stringify(zone)}`
     );
   }
-}
+};

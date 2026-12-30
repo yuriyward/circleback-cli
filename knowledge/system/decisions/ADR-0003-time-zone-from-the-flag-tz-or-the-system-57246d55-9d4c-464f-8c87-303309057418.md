@@ -40,5 +40,5 @@ Which time zone decides displayed times and the `--since` cutoff?
 
 ## Evidence
 
-- measured: `src/__tests__/cli.test.ts` "--timezone overrides TZ for dates and the --since cutoff; an unknown zone is a usage error".
+- measured: `src/__tests__/list.test.ts` "--timezone overrides TZ for dates and the --since cutoff; an unknown zone is a usage error".
 - reported: owner, 2026-11-10: keep it publishable, no owner-specific defaults.
