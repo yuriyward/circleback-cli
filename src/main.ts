@@ -1,7 +1,14 @@
 #!/usr/bin/env bun
 import { Circleback, type Fetch } from "./api.ts";
 import { parseArgs, timezone } from "./args.ts";
-import { meetingsExport, meetingsList, meetingsRead, type Output, recordingsDownload, transcriptsRead } from "./commands.ts";
+import {
+  meetingsExport,
+  meetingsList,
+  meetingsRead,
+  type Output,
+  recordingsDownload,
+  transcriptsRead,
+} from "./commands.ts";
 import { CliError, usage } from "./errors.ts";
 import { HELP, help } from "./help.ts";
 
@@ -32,7 +39,9 @@ function recordingDeadline(deps: Deps) {
   }
   const seconds = /^[1-9][0-9]{0,4}$/.test(raw) ? Number(raw) : 0;
   if (!seconds || seconds > 86_400) {
-    throw usage("CIRCLEBACK_RECORDING_TIMEOUT must be whole seconds from 1 to 86400");
+    throw usage(
+      "CIRCLEBACK_RECORDING_TIMEOUT must be whole seconds from 1 to 86400"
+    );
   }
   return seconds * 1000;
 }
@@ -47,7 +56,12 @@ async function dispatch(argv: string[], deps: Deps): Promise<Output> {
     "meetings export": (api) => meetingsExport(api, zone(), parsed),
     "meetings list": (api) => meetingsList(api, zone(), parsed),
     "meetings read": (api) => meetingsRead(api, zone(), parsed),
-    "recordings download": (api) => recordingsDownload(api, { ...deps, deadlineMs: recordingDeadline(deps) }, parsed),
+    "recordings download": (api) =>
+      recordingsDownload(
+        api,
+        { ...deps, deadlineMs: recordingDeadline(deps) },
+        parsed
+      ),
     "transcripts read": (api) => transcriptsRead(api, parsed),
   };
   const command = commands[key];
@@ -56,21 +70,38 @@ async function dispatch(argv: string[], deps: Deps): Promise<Output> {
   }
   const apiKey = deps.env.CIRCLEBACK_API_KEY;
   if (!apiKey) {
-    throw new CliError("auth_missing", "CIRCLEBACK_API_KEY is not set", { recovery: "create a read-only key in Circleback Settings → API keys and export CIRCLEBACK_API_KEY" });
+    throw new CliError("auth_missing", "CIRCLEBACK_API_KEY is not set", {
+      recovery:
+        "create a read-only key in Circleback Settings → API keys and export CIRCLEBACK_API_KEY",
+    });
   }
-  return command(new Circleback({ fetch: deps.fetch, key: apiKey, sleep: deps.sleep }));
+  return command(
+    new Circleback({ fetch: deps.fetch, key: apiKey, sleep: deps.sleep })
+  );
 }
-export async function run(argv: string[], overrides: Partial<Deps> = {}): Promise<Result> {
+export async function run(
+  argv: string[],
+  overrides: Partial<Deps> = {}
+): Promise<Result> {
   const deps = { ...defaults, ...overrides };
   const json = argv.includes("--json");
   try {
     const out = await dispatch(argv, deps);
-    return { exitCode: 0, stderr: "", stdout: json ? `${JSON.stringify({ schemaVersion: SCHEMA_VERSION, ...out.json })}\n` : out.text };
+    return {
+      exitCode: 0,
+      stderr: "",
+      stdout: json
+        ? `${JSON.stringify({ schemaVersion: SCHEMA_VERSION, ...out.json })}\n`
+        : out.text,
+    };
   } catch (error) {
     const e =
       error instanceof CliError
         ? error
-        : new CliError(error instanceof TypeError ? "network" : "internal", error instanceof Error ? error.message.slice(0, 200) : "failed");
+        : new CliError(
+            error instanceof TypeError ? "network" : "internal",
+            error instanceof Error ? error.message.slice(0, 200) : "failed"
+          );
     const stderr = json
       ? `${JSON.stringify({ error: { code: e.code, message: e.message, recovery: e.recovery ?? null, ...e.details }, schemaVersion: SCHEMA_VERSION })}\n`
       : `error ${e.code}: ${e.message}${e.recovery ? `\ntry: ${e.recovery}` : ""}\n`;

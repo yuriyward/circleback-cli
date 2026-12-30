@@ -54,7 +54,7 @@ $ circleback-cli meetings export --id WRweb12iCBimU6Vo8cD7z --out exports
 Errors are one line with a stable code and the next command to try (`--json`: one JSON object on stderr).
 
 | Exit | Meaning |
-|---|---|
+| --- | --- |
 | 0 | Done |
 | 1 | Failed (`not_found`, `no_recording`, `api_error`, `network`, …) |
 | 2 | Usage: fix the command as the message says |

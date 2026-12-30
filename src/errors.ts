@@ -4,7 +4,15 @@ export class CliError extends Error {
   readonly exitCode: number;
   readonly recovery: string | undefined;
   readonly details: Record<string, unknown> | undefined;
-  constructor(code: string, message: string, options: { exitCode?: number; recovery?: string; details?: Record<string, unknown> } = {}) {
+  constructor(
+    code: string,
+    message: string,
+    options: {
+      exitCode?: number;
+      recovery?: string;
+      details?: Record<string, unknown>;
+    } = {}
+  ) {
     super(message);
     this.code = code;
     this.exitCode = options.exitCode ?? EXITS[code] ?? 1;
@@ -21,4 +29,5 @@ const EXITS: Record<string, number> = {
   unauthorized: 4,
   usage: 2,
 };
-export const usage = (message: string, recovery = "circleback-cli --help") => new CliError("usage", message, { recovery });
+export const usage = (message: string, recovery = "circleback-cli --help") =>
+  new CliError("usage", message, { recovery });

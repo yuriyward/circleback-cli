@@ -23,7 +23,7 @@ Standalone Bun + TypeScript CLI over the Circleback REST API. Zero runtime depen
 ## Layout
 
 | Path | Holds |
-|---|---|
+| --- | --- |
 | `src/main.ts` | Entry: `run(argv, deps)`; output and error shape |
 | `src/api.ts` | GET-only client, 429 retry, `Link` paging |
 | `src/commands.ts` | Commands and file writing |

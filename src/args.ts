@@ -43,7 +43,10 @@ export function parseArgs(argv: string[]): Parsed {
 export function allowOnly(parsed: Parsed, names: string[]) {
   for (const name of [...parsed.flags.keys(), ...parsed.bools]) {
     if (!["json", "help", "timezone", ...names].includes(name)) {
-      throw usage(`Unknown option --${name} for ${parsed.words.join(" ")}`, `circleback-cli ${parsed.words.join(" ")} --help`);
+      throw usage(
+        `Unknown option --${name} for ${parsed.words.join(" ")}`,
+        `circleback-cli ${parsed.words.join(" ")} --help`
+      );
     }
   }
 }
@@ -54,7 +57,10 @@ export function meetingId(parsed: Parsed) {
     throw usage("--id is required", "circleback-cli meetings list");
   }
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(value)) {
-    throw usage("--id must be a meeting id from `meetings list` (letters, digits, -, _)", "circleback-cli meetings list");
+    throw usage(
+      "--id must be a meeting id from `meetings list` (letters, digits, -, _)",
+      "circleback-cli meetings list"
+    );
   }
   return value;
 }
@@ -73,7 +79,11 @@ export function since(parsed: Parsed) {
     return;
   }
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
-  const [y, m, d] = (match ?? []).slice(1).map(Number) as [number, number, number];
+  const [y, m, d] = (match ?? []).slice(1).map(Number) as [
+    number,
+    number,
+    number,
+  ];
   const date = new Date(Date.UTC(y, m - 1, d));
   if (!match || date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) {
     throw usage("--since must be a date YYYY-MM-DD");
@@ -81,11 +91,21 @@ export function since(parsed: Parsed) {
   return { d, m, y };
 }
 /** `--timezone`, else `TZ`, else the system zone: an IANA name every date is shown in. */
-export function timezone(parsed: Parsed, env: Record<string, string | undefined>) {
-  const zone = parsed.flags.get("timezone") ?? env.TZ?.replace(/^:/, "") ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+export function timezone(
+  parsed: Parsed,
+  env: Record<string, string | undefined>
+) {
+  const zone =
+    parsed.flags.get("timezone") ??
+    env.TZ?.replace(/^:/, "") ??
+    Intl.DateTimeFormat().resolvedOptions().timeZone;
   try {
-    return new Intl.DateTimeFormat("en-US", { timeZone: zone }).resolvedOptions().timeZone;
+    return new Intl.DateTimeFormat("en-US", {
+      timeZone: zone,
+    }).resolvedOptions().timeZone;
   } catch {
-    throw usage(`--timezone (or TZ) must be an IANA time zone such as America/New_York, not ${JSON.stringify(zone)}`);
+    throw usage(
+      `--timezone (or TZ) must be an IANA time zone such as America/New_York, not ${JSON.stringify(zone)}`
+    );
   }
 }
