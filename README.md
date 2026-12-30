@@ -74,4 +74,4 @@ AGPL-3.0-or-later. See `LICENSE`.
 
 ## About this repository
 
-This repository contains the CLI, product requirements and architecture decisions. Contributor automation, hooks and CI workflows are managed separately. Keep them out of pull requests.
+This repository is the public part of a private agent harness. It carries the product intent, decisions and code; the tooling that writes, checks and reviews them stays private, so the method can be used here without disclosing private data. Agent configuration such as `CLAUDE.md`, `.claude/`, hooks and CI workflows is left out on purpose; please do not open pull requests adding it.
