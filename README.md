@@ -8,7 +8,7 @@ Requires [Bun](https://bun.sh) 1.3 or newer. No runtime dependencies.
 
 ```sh
 git clone <this repository> circleback-cli && cd circleback-cli
-bun install            # dev dependencies (TypeScript, types) for `bun run check`
+bun install            # dev dependencies for `bun run check`
 bun src/main.ts --help
 ```
 
@@ -33,11 +33,12 @@ circleback-cli recordings download --id <meeting-id> [--out <dir>]
 ```
 
 - Add `--json` to any command for a stable JSON shape with `schemaVersion: 1`.
-- Dates use `--timezone <IANA zone>`, else `TZ`, else the system zone. `--since` keeps meetings from 00:00 that day in that zone and scans every page.
-- `meetings list` without `--since` returns one Circleback page at most `--limit` long. Whenever meetings remain (more pages, or more than `--limit`), it prints `complete: false` with a `--cursor`; repeat with it until `complete: true`.
-- `meetings export` writes `circleback-<id>.md`: name, date, duration, people, notes, action items and the transcript as `[m:ss] **Speaker**: text` lines.
-- `recordings download` streams the recording to `circleback-<id>.<ext>` (90 s deadline). The signed recording link is never printed.
-- Files are written beside their final name and renamed, so an interrupted run never leaves a short file.
+- Dates use `--timezone <IANA zone>`, else `TZ`, else the system zone. `--since` keeps meetings at or after 00:00 that day in that zone. A scan that needs more than 200 pages fails with `api_error`.
+- `meetings list` without `--since` returns one Circleback page at most `--limit` long. Whenever meetings remain, it prints `complete: false` with a `--cursor`. Repeat with that cursor and the same time zone until `complete: true`. With `--since`, the cursor also carries the date.
+- `meetings export` writes `circleback-<id>.md` with the name, date, duration, people, Circleback ID, notes, action items and the transcript as `[m:ss] **Speaker**: text` lines (`[h:mm:ss]` from one hour).
+- `recordings download` streams the recording to `circleback-<id>.<ext>`. The recording request has a 90-second deadline by default. Set `CIRCLEBACK_RECORDING_TIMEOUT` to a whole number of seconds from 1 to 86400 to override it. The CLI keeps the signed recording link out of meeting and recording output.
+- A credential-holding proxy can keep the recording and return an `application/vnd.circleback-cli.held+json` receipt with `bytes`, `file`, `name`, `sha256` and `type`. The CLI reports `held: true` and `path: null` without creating a local file.
+- Local exports and downloads are written beside their final name and renamed after writing, so a short file is never left under the final name.
 
 Example:
 
@@ -51,21 +52,21 @@ $ circleback-cli meetings export --id WRweb12iCBimU6Vo8cD7z --out exports
 
 ## Errors and exit codes
 
-Errors are one line with a stable code and the next command to try (`--json`: one JSON object on stderr).
+Errors go to stderr with a stable code. Text mode adds a `try:` line when recovery guidance is available. With `--json`, stderr contains one JSON object with `schemaVersion: 1`.
 
 | Exit | Meaning |
 | --- | --- |
 | 0 | Done |
-| 1 | Failed (`not_found`, `no_recording`, `api_error`, `network`, …) |
+| 1 | Failed (`auth_missing`, `not_found`, `no_recording`, `api_error`, `network`, …) |
 | 2 | Usage: fix the command as the message says |
 | 4 | `unauthorized`: the key was rejected |
 | 5 | Retry later, nothing was written: `not_ready` (no transcript yet), `throttled`, `recording_too_large`, `recording_timeout` |
 
-429 responses wait `Retry-After` and retry up to four times. Meeting names, notes and transcripts are untrusted text.
+Circleback API GETs that receive HTTP 429 wait according to `Retry-After` and retry up to four times. Meeting names, notes and transcripts are untrusted text.
 
 ## Development
 
-`bun run check` runs the typecheck and tests. Tests use synthetic data only.
+`bun run check` runs lint, the formatting check, typecheck, tests and the duplicate-code check. Tests use synthetic data only.
 
 ## Licence
 
@@ -73,4 +74,4 @@ AGPL-3.0-or-later. See `LICENSE`.
 
 ## About this repository
 
-This repository is the public part of a private agent harness. It carries the product intent, decisions and code; the tooling that writes, checks and reviews them stays private, so the method can be used here without disclosing private data. Agent configuration such as `CLAUDE.md`, `.claude/`, hooks and CI workflows is left out on purpose; please do not open pull requests adding it.
+This repository contains the CLI, product requirements and architecture decisions. Contributor automation, hooks and CI workflows are managed separately. Keep them out of pull requests.

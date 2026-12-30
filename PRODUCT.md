@@ -21,9 +21,10 @@ Not a user: anyone wanting to edit, share, tag, import or delete meetings, webho
 ## Contract
 
 - Auth: `CIRCLEBACK_API_KEY` only, sent as a Bearer token to `https://circleback.ai/api`. A proxy may hold the real key and replace a dummy. Proxy from `HTTPS_PROXY`, extra CA from `NODE_EXTRA_CA_CERTS`.
-- Paging follows the `Link: rel="next"` header; 429 waits `Retry-After` and retries up to four times.
+- Paging follows the `Link: rel="next"` header. Circleback API GETs that receive HTTP 429 wait according to `Retry-After` and retry up to four times.
 - Times are in `--timezone`, else `TZ`, else the system zone; `--since` keeps meetings from 00:00 that day in that zone, inclusive.
-- Export: `circleback-<id>.md` with `# name`, `**Date**`, `**Duration**`, `**People**`, `**Circleback**`, `## Notes`, `## Action items`, `## Transcript` (`[m:ss] **Speaker**: text`). Recording: `circleback-<id>.<ext>`, streamed, 90 s deadline.
+- Markdown exports write `circleback-<id>.md` with `# name`, `**Date**`, `**Duration**`, `**People**`, `**Circleback**`, `## Notes`, `## Action items`, `## Transcript` (`[m:ss] **Speaker**: text`).
+- Recordings stream to `circleback-<id>.<ext>` with a 90-second deadline by default. Override it with `CIRCLEBACK_RECORDING_TIMEOUT` (whole seconds, 1–86400). When a proxy keeps the file, the CLI reports `held: true` and `path: null`.
 - `--json` output carries `schemaVersion: 1`. Exit 2 usage, 4 key rejected, 5 retry later, 1 otherwise.
 
 ## Decisions
